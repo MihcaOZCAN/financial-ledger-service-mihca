@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Financial Ledger Service evaluation and demo console">
+  <title>LedgerOne | Financial Operations</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: #101e30;
+      --panel-2: #14253a;
+      --line: #263a52;
+      --muted: #91a4ba;
+      --text: #edf4fb;
+      --accent: #61dfbd;
+      --blue: #70aaff;
+      --red: #ff8291;
+      --amber: #ffca75;
+      --shadow: 0 18px 50px #0005;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); background: radial-gradient(ellipse at 18% -10%, #12324b 0, transparent 38%), var(--bg); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1440px; margin: auto; padding: 24px clamp(14px, 3vw, 38px) 36px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 2px 0 24px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 14px; color: #06231f; background: linear-gradient(145deg, #72f1cf, #56b5ef); font-size: 22px; font-weight: 900; box-shadow: 0 8px 26px #45dab333; }
+    h1 { margin: 0; font-size: clamp(19px, 2.2vw, 25px); letter-spacing: -.03em; }
+    .subhead { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .origin-pill { color: #b6d2e8; border: 1px solid var(--line); background: #0c1928; border-radius: 999px; padding: 8px 12px; font-size: 11px; }
+    nav { display: flex; gap: 7px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+    nav button { color: var(--muted); background: transparent; padding: 11px 15px; border: 0; border-bottom: 2px solid transparent; font-size: 13px; }
+    nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid { display: grid; gap: 16px; }
+    .two-col { grid-template-columns: minmax(260px, .75fr) minmax(0, 1.5fr); }
+    .three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 18px; padding: 19px; background: linear-gradient(145deg, #122238, #0d1a2a); box-shadow: var(--shadow); }
+    .panel h2, .panel h3 { margin: 0; }
+    .panel h2 { font-size: 17px; }
+    .panel h3 { font-size: 14px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 11px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: #b9c9d9; font-size: 11px; font-weight: 650; }
+    input, select { width: 100%; min-height: 41px; padding: 9px 11px; color: var(--text); background: #091625; border: 1px solid #2a405a; border-radius: 10px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #61dfbd19; }
+    input::placeholder { color: #63768c; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn { min-height: 38px; border-radius: 10px; padding: 9px 13px; border: 1px solid #34516a; color: var(--text); background: #1a3047; font-size: 12px; font-weight: 700; transition: .15s ease; }
+    .btn:hover { transform: translateY(-1px); border-color: #63839f; }
+    .btn.primary { color: #04221d; background: var(--accent); border-color: var(--accent); }
+    .btn.blue { color: #071a30; background: var(--blue); border-color: var(--blue); }
+    .btn.danger { color: #ffd1d6; border-color: #87434d; background: #49232c; }
+    .btn.ghost { background: transparent; }
+    .btn.tiny { min-height: 30px; padding: 6px 9px; font-size: 10px; }
+    .toolbar { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; margin-bottom: 13px; }
+    .toolbar .field { flex: 1 1 130px; }
+    .list { display: grid; gap: 9px; }
+    .customer-card, .account-card { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); text-align: left; border: 1px solid var(--line); background: #0a1726; border-radius: 12px; padding: 12px; }
+    .customer-card:hover, .account-card:hover, .customer-card.selected, .account-card.selected { border-color: #4a9d8b; background: #102a32; }
+    .primary-text { font-size: 12px; font-weight: 750; overflow-wrap: anywhere; }
+    .secondary-text { margin-top: 4px; font-size: 10px; color: var(--muted); overflow-wrap: anywhere; }
+    .badge { display: inline-flex; align-items: center; border-radius: 99px; padding: 4px 8px; color: #8af0ce; background: #14392f; font-size: 9px; font-weight: 800; letter-spacing: .04em; }
+    .badge.off { color: #ffc0c8; background: #45252d; }
+    .balance { font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .empty { color: var(--muted); border: 1px dashed #31455b; border-radius: 12px; padding: 22px 14px; text-align: center; font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { border: 1px solid var(--line); border-radius: 15px; padding: 15px; background: #0e1c2d; }
+    .stat .label { color: var(--muted); font-size: 10px; }
+    .stat .value { margin-top: 8px; font-size: clamp(15px, 2vw, 21px); font-weight: 800; overflow-wrap: anywhere; }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #1e3146; font-size: 11px; }
+    th { color: #9fb3c9; background: #0b1827; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    td.amount { white-space: nowrap; font-weight: 750; }
+    .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .notice { margin: 0 0 14px; border: 1px solid #3a566b; border-radius: 11px; padding: 10px 12px; color: #b8d5eb; background: #102237; font-size: 11px; }
+    #toast { position: fixed; z-index: 20; right: 18px; bottom: 18px; max-width: min(440px, calc(100vw - 36px)); padding: 13px 15px; border: 1px solid #407767; border-radius: 12px; color: var(--text); background: #102a2a; box-shadow: var(--shadow); font-size: 12px; opacity: 0; transform: translateY(12px); pointer-events: none; transition: .2s ease; }
+    #toast.show { opacity: 1; transform: none; }
+    #toast.error { border-color: #914c55; background: #351e28; }
+    dialog { width: min(540px, calc(100vw - 28px)); color: var(--text); border: 1px solid #38516a; border-radius: 16px; padding: 0; background: #102035; box-shadow: 0 25px 80px #000a; }
+    dialog::backdrop { background: #020812bb; backdrop-filter: blur(4px); }
+    .dialog-inner { padding: 20px; }
+    .receipt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+    .receipt-item { padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+    .receipt-item strong { display: block; margin-top: 5px; font-size: 12px; overflow-wrap: anywhere; }
+    .locked { display: none; position: fixed; inset: 0; z-index: 100; place-items: center; padding: 24px; text-align: center; background: #07111f; }
+    .locked.visible { display: grid; }
+    .locked-card { max-width: 460px; border: 1px solid #5a3740; border-radius: 18px; padding: 28px; background: #221a25; }
+    .locked-card h2 { margin-top: 0; color: #ffabb5; }
+    footer { margin-top: 28px; }
+    @media (max-width: 850px) { .two-col { grid-template-columns: 1fr; } .three-col { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .shell { padding-inline: 12px; } header { align-items: flex-start; } .origin-pill { display: none; } .panel { padding: 15px; } .form-grid, .three-col { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr 1fr; } nav button { padding-inline: 10px; } }
+    @media print { body { background: white; color: #111; } nav, header, footer, .no-print { display: none !important; } .panel { color: #111; background: white; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="locked" id="locked" role="alert">
+    <div class="locked-card">
+      <h2>Yetkisiz sunucu ortamı</h2>
+      <p>Sadece yetkili sunucu ortamında çalışır.</p>
+      <p class="small muted">Bu demo arayüzü kendi web sunucusundan ve aynı origin üzerinden açılmalıdır.</p>
+    </div>
+  </div>
+  <main class="shell" id="application" hidden>
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">₤</div>
+        <div>
+          <h1>Kurumsal Hesap ve Finansal Defter Yönetimi</h1>
+        </div>
+      </div>
+      <div class="origin-pill" id="originPill">Same-Origin API bağlı</div>
+    </header>
+    <nav aria-label="Ana gezinme">
+      <button class="active" data-view="customers">Müşteriler & Hesaplar</button>
+      <button data-view="operations">Finansal İşlemler</button>
+      <button data-view="ledger">Defter & Dekont</button>
+      <button data-view="reports">Raporlama</button>
+    </nav>
+
+    <section class="view active" id="view-customers">
+      <div class="grid two-col">
+        <div class="panel">
+          <div class="panel-heading"><h2>Müşteri Yönetimi</h2><span class="badge" id="customerCount">0 KAYIT</span></div>
+          <form class="toolbar" id="customerSearchForm">
+            <div class="field"><label for="customerSearch">Müşteri ara</label><input id="customerSearch" placeholder="Ad, numara veya e-posta"></div>
+            <button class="btn" type="submit">Ara</button>
+          </form>
+          <div class="list" id="customerList"><div class="empty">Müşteriler yükleniyor…</div></div>
+          <div class="pager">
+            <button class="btn tiny ghost" id="customerPrev">← Önceki</button>
+            <span class="small muted" id="customerPageLabel">Sayfa 1</span>
+            <button class="btn tiny ghost" id="customerNext">Sonraki →</button>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="panel">
+            <div class="panel-heading">
+              <div><h2 id="customerFormTitle">Yeni Müşteri</h2><div class="small muted" id="customerFormHint">Müşteri kaydını oluşturun.</div></div>
+              <button class="btn tiny ghost" id="resetCustomerForm" type="button">Formu temizle</button>
+            </div>
+            <form id="customerForm" class="form-grid">
+              <input id="customerId" type="hidden">
+              <div class="field"><label for="customerName">Ad Soyad / Kurum</label><input id="customerName" required minlength="2" maxlength="160" placeholder="Örn. Ada Finans A.Ş."></div>
+              <div class="field"><label for="customerEmail">E-posta</label><input id="customerEmail" type="email" maxlength="254" placeholder="finans@example.com"></div>
+              <div class="field"><label for="customerPhone">Telefon</label><input id="customerPhone" maxlength="32" placeholder="+90 555 000 00 00"></div>
+              <div class="field" style="align-self:end"><button class="btn primary" type="submit" id="customerSaveButton">Müşteri Oluştur</button></div>
+            </form>
+            <div class="actions" style="margin-top:12px">
+              <button class="btn tiny" id="editCustomer" type="button" disabled>Seçileni düzenle</button>
+              <button class="btn tiny danger" id="toggleCustomer" type="button" disabled>Durumu değiştir</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-heading">
+              <div><h2>Hesaplar</h2><div class="small muted" id="accountOwner">Önce bir müşteri seçin.</div></div>
+              <span class="badge" id="accountCount">0 HESAP</span>
+            </div>
+            <form id="accountForm" class="toolbar">
+              <div class="field"><label for="accountCurrency">Yeni hesap para birimi</label>
+                <select id="accountCurrency"><option>TRY</option><option>USD</option><option>EUR</option><option>GBP</option></select>
+              </div>
+              <button class="btn primary" type="submit" id="openAccountButton" disabled>Hesap Aç</button>
+            </form>
+            <div class="list" id="accountList"><div class="empty">Hesap listesi burada gösterilir.</div></div>
+            <div class="actions" style="margin-top:12px"><button class="btn tiny danger" id="toggleAccount" type="button" disabled>Seçili hesabın durumunu değiştir</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-operations">
+      <div class="notice">İşlemler demo veritabanında gerçek kayıt oluşturur. Para yatırma/çekme ve transfer sonuçlarını işlem numarasıyla dekont olarak görüntüleyebilirsiniz.</div>
+      <div class="stats">
+        <div class="stat"><div class="label">Seçili müşteri</div><div class="value" id="opCustomer">—</div></div>
+        <div class="stat"><div class="label">Seçili hesap</div><div class="value" id="opAccount">—</div></div>
+        <div class="stat"><div class="label">Bakiye</div><div class="value" id="opBalance">—</div></div>
+        <div class="stat"><div class="label">Durum</div><div class="value" id="opStatus">Bekliyor</div></div>
+      </div>
+      <div class="grid three-col">
+        <div class="panel">
+          <div class="panel-heading"><h2>Para Yatır</h2><span class="badge">DEPOSIT</span></div>
+          <form id="depositForm" class="form-grid">
+            <div class="field full"><label for="depositAmount">Tutar</label><input id="depositAmount" type="number" min="0.0001" step="0.0001" required placeholder="0.00"></div>
+            <div class="field full"><label for="depositDescription">Açıklama</label><input id="depositDescription" maxlength="240" placeholder="Ödeme / tahsilat notu"></div>
+            <div class="field full"><button class="btn primary" type="submit">Para Yatır</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><h2>Para Çek</h2><span class="badge off">WITHDRAW</span></div>
+          <form id="withdrawForm" class="form-grid">
+            <div class="field full"><label for="withdrawAmount">Tutar</label><input id="withdrawAmount" type="number" min="0.0001" step="0.0001" required placeholder="0.00"></div>
+            <div class="field full"><label for="withdrawDescription">Açıklama</label><input id="withdrawDescription" maxlength="240" placeholder="Ödeme / çekim notu"></div>
+            <div class="field full"><button class="btn blue" type="submit">Para Çek</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><h2>Hesaplar Arası Transfer</h2><span class="badge">IDEMPOTENT</span></div>
+          <form id="transferForm" class="form-grid">
+            <div class="field full"><label for="transferSource">Kaynak Hesap</label><select id="transferSource" required></select></div>
+            <div class="field full"><label for="transferTarget">Hedef Hesap</label><select id="transferTarget" required></select></div>
+            <div class="field full"><label for="transferAmount">Tutar</label><input id="transferAmount" type="number" min="0.0001" step="0.0001" required placeholder="0.00"></div>
+            <div class="field full"><label for="transferDescription">Açıklama</label><input id="transferDescription" maxlength="240" placeholder="Transfer açıklaması"></div>
+            <div class="field full"><button class="btn primary" type="submit">Güvenli Transfer Başlat</button></div>
+          </form>
+          <div class="small muted" style="margin-top:10px">Her gönderimde benzersiz Idempotency-Key üretilir.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-ledger">
+      <div class="panel">
+        <div class="panel-heading">
+          <div><h2>İşlem Geçmişi & Tekil Dekont</h2><div class="small muted">Bir hesap seçin; filtrelenebilir defter kayıtlarını ve dekont ayrıntılarını görüntüleyin.</div></div>
+          <button class="btn tiny ghost" id="refreshLedger" type="button">Yenile</button>
+        </div>
+        <div class="toolbar">
+          <div class="field"><label for="ledgerAccount">Hesap</label><select id="ledgerAccount"></select></div>
+          <div class="field"><label for="ledgerFrom">Başlangıç</label><input id="ledgerFrom" type="date"></div>
+          <div class="field"><label for="ledgerTo">Bitiş</label><input id="ledgerTo" type="date"></div>
+          <div class="field"><label for="ledgerType">İşlem türü</label><select id="ledgerType"><option value="">Tümü</option><option>Deposit</option><option>Withdrawal</option><option>Transfer</option></select></div>
+          <div class="field"><label for="ledgerMin">Min. tutar</label><input id="ledgerMin" type="number" min="0" step="0.0001" placeholder="0"></div>
+          <div class="field"><label for="ledgerMax">Maks. tutar</label><input id="ledgerMax" type="number" min="0" step="0.0001" placeholder="—"></div>
+          <button class="btn primary" id="applyLedgerFilters" type="button">Filtrele</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tarih (UTC)</th><th>İşlem no.</th><th>Tür / Yön</th><th>Tutar</th><th>Durum</th><th></th></tr></thead>
+            <tbody id="ledgerRows"><tr><td colspan="6" class="muted">Hesap seçerek işlem geçmişini yükleyin.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button class="btn tiny ghost" id="ledgerPrev" type="button">← Önceki</button>
+          <span class="small muted" id="ledgerPageLabel">Sayfa 1</span>
+          <button class="btn tiny ghost" id="ledgerNext" type="button">Sonraki →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-reports">
+      <div class="panel">
+        <div class="panel-heading"><div><h2>Finansal Raporlama</h2><div class="small muted">UTC dönemleri · gerçekleşen akışlar ve mevcut bakiye</div></div></div>
+        <div class="toolbar">
+          <div class="field"><label for="reportAccount">Hesap</label><select id="reportAccount"></select></div>
+          <div class="field"><label for="reportPeriod">Dönem</label><select id="reportPeriod"><option value="daily">Günlük</option><option value="weekly">Haftalık</option><option value="monthly">Aylık</option></select></div>
+          <button class="btn primary" id="loadReport" type="button">Raporu Getir</button>
+        </div>
+        <div id="reportOutput" class="empty">Hesap ve dönemi seçip raporu yükleyin.</div>
+      </div>
+    </section>
+  </main>
+  <dialog id="receiptDialog">
+    <div class="dialog-inner">
+      <div class="panel-heading"><div><h2>İşlem Dekontu</h2><div class="small muted">Financial Ledger Service · Evaluation</div></div><button class="btn tiny ghost" id="closeReceipt" type="button">Kapat</button></div>
+      <div id="receiptContent"></div>
+      <div class="actions no-print"><button class="btn primary" id="printReceipt" type="button">Dekontu Yazdır</button></div>
+    </div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      "use strict";
+      const locked = document.getElementById("locked");
+      const app = document.getElementById("application");
+      const pageOrigin = window.location.origin;
+      const validProtocol = window.location.protocol === "http:" || window.location.protocol === "https:";
+      if (!validProtocol || pageOrigin === "null" || new URL(window.location.href).origin !== pageOrigin) {
+        locked.classList.add("visible");
+        return;
+      }
+      app.hidden = false;
+      document.getElementById("originPill").textContent = `Same-Origin API · ${pageOrigin}`;
+
+      const state = {
+        customers: [], customer: null, accounts: [], account: null,
+        customerPage: 1, customerPageSize: 12, customerTotal: 0,
+        ledgerPage: 1, ledgerPageSize: 15, ledgerTotal: 0, ledgerItems: []
+      };
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[ch]);
+      const money = (amount, currency = "TRY") => {
+        try { return new Intl.NumberFormat("tr-TR", { style: "currency", currency, maximumFractionDigits: 4 }).format(Number(amount)); }
+        catch { return `${amount} ${currency}`; }
+      };
+      let toastTimer;
+      function notify(message, error = false) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.toggle("error", error);
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
+      }
+      async function api(path, options = {}) {
+        const target = new URL(path, window.location.origin);
+        if (target.origin !== pageOrigin) {
+          locked.classList.add("visible");
+          app.hidden = true;
+          throw new Error("Sadece yetkili sunucu ortamında çalışır.");
+        }
+        const headers = new Headers(options.headers || {});
+        headers.set("X-Client-Binding", "FinancialLedger-Internal-UI");
+        if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+        const response = await fetch(target.pathname + target.search, {
+          ...options, headers, credentials: "same-origin", cache: "no-store"
+        });
+        const raw = await response.text();
+        let payload = null;
+        if (raw) {
+          try { payload = JSON.parse(raw); }
+          catch { payload = raw; }
+        }
+        if (!response.ok) {
+          const detail = payload && typeof payload === "object"
+            ? payload.error || payload.message || payload.title || JSON.stringify(payload)
+            : payload || response.statusText;
+          throw new Error(`${response.status}: ${detail}`);
+        }
+        return payload;
+      }
+      function formBody(fields) {
+        const body = {};
+        for (const [key, id] of Object.entries(fields)) {
+          const value = $(id).value.trim();
+          body[key] = value || null;
+        }
+        return body;
+      }
+      function accountLabel(account) {
+        return `${account.accountNumber} · ${money(account.balance, account.currencyCode)}${account.isActive ? "" : " · Pasif"}`;
+      }
+      function renderCustomerList() {
+        $("customerCount").textContent = `${state.customerTotal} KAYIT`;
+        $("customerPageLabel").textContent = `Sayfa ${state.customerPage} · ${state.customerTotal} müşteri`;
+        $("customerPrev").disabled = state.customerPage <= 1;
+        $("customerNext").disabled = state.customerPage * state.customerPageSize >= state.customerTotal;
+        $("customerList").innerHTML = state.customers.length ? state.customers.map(customer => `
+          <button class="customer-card ${state.customer?.id === customer.id ? "selected" : ""}" data-customer-id="${esc(customer.id)}" type="button">
+            <span><span class="primary-text">${esc(customer.name)}</span><span class="secondary-text">${esc(customer.customerNumber)} · ${esc(customer.email || "E-posta yok")}</span></span>
+            <span class="badge ${customer.isActive ? "" : "off"}">${customer.isActive ? "AKTİF" : "PASİF"}</span>
+          </button>`).join("") : `<div class="empty">Aramanızla eşleşen müşteri bulunamadı.</div>`;
+        $("editCustomer").disabled = !state.customer;
+        $("toggleCustomer").disabled = !state.customer;
+        $("openAccountButton").disabled = !state.customer || !state.customer.isActive;
+      }
+      function renderAccounts() {
+        $("accountOwner").textContent = state.customer ? `${state.customer.name} · ${state.customer.customerNumber}` : "Önce bir müşteri seçin.";
+        $("accountCount").textContent = `${state.accounts.length} HESAP`;
+        $("accountList").innerHTML = state.accounts.length ? state.accounts.map(account => `
+          <button class="account-card ${state.account?.id === account.id ? "selected" : ""}" data-account-id="${esc(account.id)}" type="button">
+            <span><span class="primary-text">${esc(account.accountNumber)}</span><span class="secondary-text">${esc(account.currencyCode)} · ${new Date(account.createdAtUtc).toLocaleDateString("tr-TR")}</span></span>
+            <span style="text-align:right"><span class="balance">${money(account.balance, account.currencyCode)}</span><span class="secondary-text">${account.isActive ? "AKTİF" : "PASİF"}</span></span>
+          </button>`).join("") : `<div class="empty">${state.customer ? "Bu müşteride henüz hesap yok." : "Hesap listesi burada gösterilir."}</div>`;
+        $("toggleAccount").disabled = !state.account;
+        renderAccountSelectors();
+        renderOperationSummary();
+      }
+      function renderAccountSelectors() {
+        const options = state.accounts.map(account =>
+          `<option value="${esc(account.id)}">${esc(account.accountNumber)} · ${esc(account.currencyCode)} · ${money(account.balance, account.currencyCode)}${account.isActive ? "" : " (Pasif)"}</option>`
+        ).join("");
+        for (const id of ["transferSource", "transferTarget", "ledgerAccount", "reportAccount"]) {
+          const select = $(id);
+          const previous = select.value;
+          select.innerHTML = options || `<option value="">Önce müşteri ve hesap seçin</option>`;
+          if (state.accounts.some(account => account.id === previous)) select.value = previous;
+          else if (state.account) select.value = state.account.id;
+        }
+        const source = $("transferSource").value;
+        $("transferTarget").innerHTML = state.accounts
+          .filter(account => account.id !== source)
+          .map(account => `<option value="${esc(account.id)}">${esc(account.accountNumber)} · ${esc(account.currencyCode)}</option>`)
+          .join("") || `<option value="">Farklı bir hesap gerekli</option>`;
+      }
+      function renderOperationSummary() {
+        $("opCustomer").textContent = state.customer?.name || "—";
+        $("opAccount").textContent = state.account?.accountNumber || "—";
+        $("opBalance").textContent = state.account ? money(state.account.balance, state.account.currencyCode) : "—";
+        $("opStatus").textContent = state.account ? (state.account.isActive ? "Hesap aktif" : "Hesap pasif") : "Bekliyor";
+      }
+      async function loadCustomers() {
+        const params = new URLSearchParams({
+          page: String(state.customerPage), pageSize: String(state.customerPageSize)
+        });
+        const search = $("customerSearch").value.trim();
+        if (search) params.set("search", search);
+        const result = await api(`/api/customers?${params}`);
+        state.customers = result.items || [];
+        state.customerTotal = result.totalCount || 0;
+        if (state.customer && !state.customers.some(item => item.id === state.customer.id)) {
+          state.customer = null; state.account = null; state.accounts = [];
+        }
+        renderCustomerList();
+        renderAccounts();
+      }
+      async function selectCustomer(customerId) {
+        state.customer = state.customers.find(item => item.id === customerId) || null;
+        state.account = null;
+        state.accounts = [];
+        renderCustomerList();
+        if (!state.customer) { renderAccounts(); return; }
+        state.accounts = await api(`/api/customers/${encodeURIComponent(customerId)}/accounts`);
+        if (state.accounts.length) state.account = state.accounts[0];
+        renderCustomerList();
+        renderAccounts();
+      }
+      async function refreshAccounts(keepAccountId = state.account?.id) {
+        if (!state.customer) return;
+        state.accounts = await api(`/api/customers/${encodeURIComponent(state.customer.id)}/accounts`);
+        state.account = state.accounts.find(item => item.id === keepAccountId) || state.accounts[0] || null;
+        renderAccounts();
+      }
+      function setCustomerForm(customer = null) {
+        $("customerId").value = customer?.id || "";
+        $("customerName").value = customer?.name || "";
+        $("customerEmail").value = customer?.email || "";
+        $("customerPhone").value = customer?.phone || "";
+        $("customerFormTitle").textContent = customer ? "Müşteri Bilgilerini Düzenle" : "Yeni Müşteri";
+        $("customerFormHint").textContent = customer ? customer.customerNumber : "Müşteri kaydını oluşturun.";
+        $("customerSaveButton").textContent = customer ? "Değişiklikleri Kaydet" : "Müşteri Oluştur";
+      }
+      function showReceipt(receipt) {
+        $("receiptContent").innerHTML = `<div class="receipt-grid">
+          <div class="receipt-item"><span class="small muted">İşlem numarası</span><strong>${esc(receipt.transactionNumber)}</strong></div>
+          <div class="receipt-item"><span class="small muted">Durum</span><strong>${esc(receipt.status)}</strong></div>
+          <div class="receipt-item"><span class="small muted">İşlem türü</span><strong>${esc(receipt.type)}${receipt.direction ? ` · ${esc(receipt.direction)}` : ""}</strong></div>
+          <div class="receipt-item"><span class="small muted">Tutar</span><strong>${esc(money(receipt.amount, receipt.currencyCode))}</strong></div>
+          <div class="receipt-item"><span class="small muted">Hesap</span><strong>${esc(receipt.accountId)}</strong></div>
+          <div class="receipt-item"><span class="small muted">Karşı hesap</span><strong>${esc(receipt.counterpartyAccountId || "—")}</strong></div>
+          <div class="receipt-item"><span class="small muted">Tarih (UTC)</span><strong>${esc(new Date(receipt.createdAtUtc).toLocaleString("tr-TR", { timeZone: "UTC" }))}</strong></div>
+          <div class="receipt-item"><span class="small muted">Açıklama</span><strong>${esc(receipt.description || "—")}</strong></div>
+        </div>`;
+        $("receiptDialog").showModal();
+      }
+      async function loadLedger() {
+        const accountId = $("ledgerAccount").value || state.account?.id;
+        if (!accountId) {
+          $("ledgerRows").innerHTML = `<tr><td colspan="6" class="muted">İşlem geçmişi için hesap seçin.</td></tr>`;
+          return;
+        }
+        const params = new URLSearchParams({ page: String(state.ledgerPage), pageSize: String(state.ledgerPageSize) });
+        const from = $("ledgerFrom").value;
+        const to = $("ledgerTo").value;
+        if (from) params.set("fromUtc", new Date(`${from}T00:00:00.000Z`).toISOString());
+        if (to) params.set("toUtc", new Date(`${to}T23:59:59.999Z`).toISOString());
+        if ($("ledgerType").value) params.set("type", $("ledgerType").value);
+        if ($("ledgerMin").value) params.set("minAmount", $("ledgerMin").value);
+        if ($("ledgerMax").value) params.set("maxAmount", $("ledgerMax").value);
+        const result = await api(`/api/accounts/${encodeURIComponent(accountId)}/ledger?${params}`);
+        state.ledgerItems = result.items || [];
+        state.ledgerTotal = result.totalCount || 0;
+        $("ledgerRows").innerHTML = state.ledgerItems.length ? state.ledgerItems.map(item => `
+          <tr>
+            <td>${esc(new Date(item.createdAtUtc).toLocaleString("tr-TR", { timeZone: "UTC" }))}</td>
+            <td><span class="primary-text">${esc(item.transactionNumber)}</span></td>
+            <td>${esc(item.type)} <span class="muted">/ ${esc(item.direction)}</span></td>
+            <td class="amount">${esc(money(item.amount, item.currencyCode))}</td>
+            <td><span class="badge">${esc(item.status)}</span></td>
+            <td><button class="btn tiny" data-receipt="${esc(item.transactionNumber)}" type="button">Dekont</button></td>
+          </tr>`).join("") : `<tr><td colspan="6" class="muted">Filtrelerle eşleşen işlem bulunamadı.</td></tr>`;
+        $("ledgerPageLabel").textContent = `Sayfa ${state.ledgerPage} · ${state.ledgerTotal} işlem`;
+        $("ledgerPrev").disabled = state.ledgerPage <= 1;
+        $("ledgerNext").disabled = state.ledgerPage * state.ledgerPageSize >= state.ledgerTotal;
+      }
+      async function loadReceipt(transactionNumber) {
+        const receipt = await api(`/api/ledger/${encodeURIComponent(transactionNumber)}`);
+        showReceipt(receipt);
+      }
+      async function loadReport() {
+        const accountId = $("reportAccount").value || state.account?.id;
+        if (!accountId) throw new Error("Rapor için hesap seçin.");
+        const period = $("reportPeriod").value;
+        const result = await api(`/api/accounts/${encodeURIComponent(accountId)}/report?period=${encodeURIComponent(period)}`);
+        $("reportOutput").className = "";
+        $("reportOutput").innerHTML = `<div class="stats" style="margin-top:16px">
+          <div class="stat"><div class="label">Giriş (Inflow)</div><div class="value">${esc(money(result.inflow, state.account?.currencyCode || "TRY"))}</div></div>
+          <div class="stat"><div class="label">Çıkış (Outflow)</div><div class="value">${esc(money(result.outflow, state.account?.currencyCode || "TRY"))}</div></div>
+          <div class="stat"><div class="label">Net Değişim</div><div class="value">${esc(money(result.netChange, state.account?.currencyCode || "TRY"))}</div></div>
+          <div class="stat"><div class="label">Mevcut Bakiye</div><div class="value">${esc(money(result.currentBalance, state.account?.currencyCode || "TRY"))}</div></div>
+          <div class="stat"><div class="label">Tamamlanan İşlem</div><div class="value">${esc(result.completedCount)}</div></div>
+          <div class="stat"><div class="label">Başarısız İşlem</div><div class="value">${esc(result.failedCount)}</div></div>
+          <div class="stat"><div class="label">Dönem başlangıcı (UTC)</div><div class="value" style="font-size:13px">${esc(new Date(result.startUtc).toLocaleString("tr-TR", { timeZone: "UTC" }))}</div></div>
+          <div class="stat"><div class="label">Dönem bitişi (UTC, hariç)</div><div class="value" style="font-size:13px">${esc(new Date(result.endUtc).toLocaleString("tr-TR", { timeZone: "UTC" }))}</div></div>
+        </div><div class="small muted">Başarısız işlem sayısı: ${esc(result.failedCount)}. Demo ledger şu anda yalnızca başarılı işlemleri kaydeder.</div>`;
+      }
+      async function runOperation(form, operation, receiptDescription = "") {
+        if (!state.account) throw new Error("Önce bir müşteri ve hesap seçin.");
+        if (!state.account.isActive) throw new Error("İşlem için seçili hesap aktif olmalıdır.");
+        const result = await operation();
+        if (result?.transactionNumber) showReceipt({
+          transactionNumber: result.transactionNumber, type: result.type || "Transfer",
+          status: result.status || "Completed", amount: result.amount,
+          currencyCode: result.currencyCode, accountId: result.accountId || result.sourceAccountId || state.account.id,
+          counterpartyAccountId: result.targetAccountId || null,
+          createdAtUtc: result.createdAtUtc, description: result.description || receiptDescription
+        });
+        form.reset();
+        await refreshAccounts(state.account?.id);
+        state.ledgerPage = 1;
+        try { await loadLedger(); } catch { /* Ledger view may not have a selected account yet. */ }
+        notify("İşlem tamamlandı.");
+      }
+
+      document.querySelectorAll("nav button[data-view]").forEach(button => button.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach(item => item.classList.toggle("active", item === button));
+        document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === `view-${button.dataset.view}`));
+        if (button.dataset.view === "ledger") loadLedger().catch(error => notify(error.message, true));
+      }));
+      $("customerList").addEventListener("click", event => {
+        const button = event.target.closest("[data-customer-id]");
+        if (button) selectCustomer(button.dataset.customerId).catch(error => notify(error.message, true));
+      });
+      $("accountList").addEventListener("click", event => {
+        const button = event.target.closest("[data-account-id]");
+        if (!button) return;
+        state.account = state.accounts.find(item => item.id === button.dataset.accountId) || null;
+        renderAccounts();
+      });
+      $("customerSearchForm").addEventListener("submit", event => {
+        event.preventDefault(); state.customerPage = 1;
+        loadCustomers().catch(error => notify(error.message, true));
+      });
+      $("customerPrev").addEventListener("click", () => { state.customerPage--; loadCustomers().catch(error => notify(error.message, true)); });
+      $("customerNext").addEventListener("click", () => { state.customerPage++; loadCustomers().catch(error => notify(error.message, true)); });
+      $("customerForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        try {
+          const id = $("customerId").value;
+          const body = formBody({ name: "customerName", email: "customerEmail", phone: "customerPhone" });
+          const result = await api(id ? `/api/customers/${encodeURIComponent(id)}` : "/api/customers", {
+            method: id ? "PUT" : "POST", body: JSON.stringify(body)
+          });
+          await loadCustomers();
+          await selectCustomer(result.id);
+          setCustomerForm();
+          notify(id ? "Müşteri bilgileri güncellendi." : "Müşteri oluşturuldu.");
+        } catch (error) { notify(error.message, true); }
+      });
+      $("editCustomer").addEventListener("click", () => state.customer && setCustomerForm(state.customer));
+      $("resetCustomerForm").addEventListener("click", () => setCustomerForm());
+      $("toggleCustomer").addEventListener("click", async () => {
+        if (!state.customer) return;
+        try {
+          const customer = await api(`/api/customers/${encodeURIComponent(state.customer.id)}/status`, {
+            method: "PATCH", body: JSON.stringify({ isActive: !state.customer.isActive })
+          });
+          state.customer = customer;
+          await loadCustomers();
+          notify(`Müşteri ${customer.isActive ? "aktif" : "pasif"} duruma alındı.`);
+        } catch (error) { notify(error.message, true); }
+      });
+      $("accountForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!state.customer) return notify("Önce müşteri seçin.", true);
+        try {
+          const account = await api(`/api/customers/${encodeURIComponent(state.customer.id)}/accounts`, {
+            method: "POST", body: JSON.stringify({ currencyCode: $("accountCurrency").value })
+          });
+          await refreshAccounts(account.id);
+          notify("Yeni hesap açıldı.");
+        } catch (error) { notify(error.message, true); }
+      });
+      $("toggleAccount").addEventListener("click", async () => {
+        if (!state.account) return;
+        try {
+          const result = await api(`/api/accounts/${encodeURIComponent(state.account.id)}/status`, {
+            method: "PATCH", body: JSON.stringify({ isActive: !state.account.isActive })
+          });
+          await refreshAccounts(result.id);
+          notify(`Hesap ${result.isActive ? "aktif" : "pasif"} duruma alındı.`);
+        } catch (error) { notify(error.message, true); }
+      });
+      $("depositForm").addEventListener("submit", event => {
+        event.preventDefault();
+        runOperation(event.currentTarget, () => api(`/api/accounts/${encodeURIComponent(state.account.id)}/deposit`, {
+          method: "POST", body: JSON.stringify({
+            amount: Number($("depositAmount").value), description: $("depositDescription").value.trim() || null
+          })
+        }), $("depositDescription").value.trim()).catch(error => notify(error.message, true));
+      });
+      $("withdrawForm").addEventListener("submit", event => {
+        event.preventDefault();
+        runOperation(event.currentTarget, () => api(`/api/accounts/${encodeURIComponent(state.account.id)}/withdraw`, {
+          method: "POST", body: JSON.stringify({
+            amount: Number($("withdrawAmount").value), description: $("withdrawDescription").value.trim() || null
+          })
+        }), $("withdrawDescription").value.trim()).catch(error => notify(error.message, true));
+      });
+      $("transferSource").addEventListener("change", renderAccountSelectors);
+      $("transferForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const randomKey = typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, "0")).join("");
+        const idempotencyKey = `ui-${randomKey}`;
+        runOperation(event.currentTarget, () => api("/api/transfers", {
+          method: "POST",
+          headers: { "Idempotency-Key": idempotencyKey },
+          body: JSON.stringify({
+            sourceAccountId: $("transferSource").value,
+            targetAccountId: $("transferTarget").value,
+            amount: Number($("transferAmount").value),
+            description: $("transferDescription").value.trim() || null
+          })
+        }), $("transferDescription").value.trim()).catch(error => notify(error.message, true));
+      });
+      $("applyLedgerFilters").addEventListener("click", () => {
+        state.ledgerPage = 1; loadLedger().catch(error => notify(error.message, true));
+      });
+      $("refreshLedger").addEventListener("click", () => loadLedger().catch(error => notify(error.message, true)));
+      $("ledgerAccount").addEventListener("change", () => { state.ledgerPage = 1; loadLedger().catch(error => notify(error.message, true)); });
+      $("ledgerPrev").addEventListener("click", () => { state.ledgerPage--; loadLedger().catch(error => notify(error.message, true)); });
+      $("ledgerNext").addEventListener("click", () => { state.ledgerPage++; loadLedger().catch(error => notify(error.message, true)); });
+      $("ledgerRows").addEventListener("click", event => {
+        const button = event.target.closest("[data-receipt]");
+        if (button) loadReceipt(button.dataset.receipt).catch(error => notify(error.message, true));
+      });
+      $("loadReport").addEventListener("click", () => loadReport().catch(error => notify(error.message, true)));
+      $("closeReceipt").addEventListener("click", () => $("receiptDialog").close());
+      $("printReceipt").addEventListener("click", () => window.print());
+
+      document.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        notify("Evaluation arayüzünde kaynak inceleme kısayolları devre dışıdır.");
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "F12"
+          || (event.ctrlKey && event.shiftKey && ["I", "J", "C"].includes(event.key.toUpperCase()))
+          || (event.ctrlKey && event.key.toUpperCase() === "U")) {
+          event.preventDefault();
+          notify("Kaynak inceleme kısayolları bu demo arayüzünde devre dışıdır.");
+        }
+      });
+      loadCustomers().catch(error => notify(error.message, true));
+    })();
+  </script>
+</body>
+</html>
